@@ -1,0 +1,6 @@
+flask
+requests
+pyjwt
+werkzeug
+# Note: Ollama must be installed separately and running locally
+# The models (llama3:8b and llava:7b) should be pulled via: ollama pull llama3:8b && ollama pull llava:7b

@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Civic Intelligence Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+
+/* ---------------- GLOBAL ---------------- */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "San Francisco", sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #1c1c1e, #0f0f11);
+    color: white;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Glow background */
+body::before, body::after {
+    content: "";
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    filter: blur(160px);
+    z-index: 0;
+}
+
+body::before { background: #007aff; top:-100px; left:-100px; }
+body::after { background: #ff375f; bottom:-100px; right:-100px; }
+
+/* Glass */
+.glass {
+    backdrop-filter: blur(25px);
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+}
+
+/* Center container */
+.center {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+}
+
+/* Auth card */
+.auth-card {
+    width: 400px;
+    padding: 35px;
+}
+
+/* Inputs */
+input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border-radius: 14px;
+    border: none;
+    background: rgba(255,255,255,0.1);
+    color: white;
+    outline: none;
+}
+
+textarea { resize: none; }
+
+button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 20px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg,#007aff,#5856d6);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover { transform: scale(1.04); }
+
+.link {
+    margin-top: 15px;
+    font-size: 14px;
+    opacity: 0.7;
+    cursor: pointer;
+    text-align: center;
+}
+
+.link:hover { opacity: 1; }
+
+/* ---------------- DASHBOARD ---------------- */
+
+.dashboard {
+    display: none;
+    position: relative;
+    z-index: 2;
+    padding: 30px;
+    height: 100vh;
+    overflow-y: auto;
+}
+
+/* Logo & brand */
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.brand-logo svg { width: 26px; height: 26px; }
+.brand-text {
+    font-weight: 700;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+}
+.brand-tag { font-size: 0.7rem; opacity: 0.7; font-weight: 400; }
+
+/* Top nav */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 25px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.nav-links span {
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    opacity: 0.8;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+.nav-links span:hover {
+    opacity: 1;
+    background: rgba(255,255,255,0.08);
+}
+
+.logout {
+    cursor: pointer;
+    opacity: 0.8;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+.logout:hover { opacity: 1; background: rgba(255,90,95,0.2); }
+
+.credits-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 10px;
+    background: rgba(255,204,0,0.15); color: #ffcc00;
+    font-size: 0.9rem; font-weight: 600;
+}
+.credits-icon { font-size: 1.1rem; }
+
+.ai-fab-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(0,122,255,0.4), rgba(88,86,214,0.4));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.ai-fab-btn:hover { background: linear-gradient(135deg, #007aff, #5856d6); transform: scale(1.05); }
+.ai-fab-btn svg { width: 22px; height: 22px; }
+
+/* Sections */
+.section { display: none; }
+.section.active { display: block; }
+
+/* Cards */
+.card-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    flex: 1;
+    min-width: 140px;
+    padding: 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    transition: transform 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); }
+
+.stat-card .card-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.stat-card .card-icon svg { width: 26px; height: 26px; }
+.stat-card h3 { opacity: 0.85; font-size: 0.9rem; font-weight: 600; }
+.stat-card .stat-value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+
+/* Category / feature cards with logos */
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.feature-card {
+    padding: 20px;
+    text-align: center;
+    cursor: default;
+    transition: transform 0.2s;
+}
+.feature-card:hover { transform: translateY(-2px); }
+.feature-card .feature-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 12px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.feature-card .feature-icon svg { width: 28px; height: 28px; }
+.feature-card .feature-title { font-size: 0.95rem; font-weight: 600; opacity: 0.95; }
+.feature-card .feature-desc { font-size: 0.8rem; opacity: 0.7; margin-top: 4px; }
+
+/* Raise complaint section cards */
+.raise-hero {
+    margin-bottom: 24px;
+    padding: 28px;
+    text-align: center;
+}
+.raise-hero h2 { font-size: 1.4rem; margin-bottom: 8px; }
+.raise-hero p { opacity: 0.8; font-size: 0.95rem; }
+.raise-form-card {
+    padding: 28px;
+    margin-bottom: 20px;
+}
+.raise-form-card label { display: block; margin-bottom: 6px; opacity: 0.9; font-size: 0.9rem; }
+.raise-form-card .form-group { margin-bottom: 20px; }
+.raise-form-card .form-group:last-of-type { margin-bottom: 0; }
+.raise-form-card .form-group input,
+.raise-form-card .form-group textarea { margin-top: 0; }
+.raise-form-card input[type="file"] { padding: 10px; }
+.tips-card {
+    padding: 20px;
+    margin-top: 20px;
+}
+.tips-card h4 { margin-bottom: 12px; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+.tips-card ul { margin-left: 18px; opacity: 0.85; font-size: 0.9rem; line-height: 1.6; }
+.section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.section-title .title-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(0,122,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.section-title .title-icon svg { width: 20px; height: 20px; }
+
+/* Complaint list */
+.complaint-item {
+    padding: 18px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    transition: transform 0.2s;
+}
+.complaint-item:hover { transform: translateX(4px); }
+.complaint-item .item-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.complaint-item .item-icon svg { width: 22px; height: 22px; }
+.complaint-item .item-body { flex: 1; }
+.complaint-item .item-desc { opacity: 0.95; margin-bottom: 8px; }
+.complaint-item .item-meta { font-size: 0.85rem; opacity: 0.8; }
+.complaint-item .item-meta span { margin-right: 12px; }
+.badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+.badge-pending { background: rgba(255,204,0,0.25); color: #ffcc00; }
+.badge-approved { background: rgba(52,199,89,0.25); color: #34c759; }
+.badge-resolved { background: rgba(52,199,89,0.25); color: #34c759; }
+.badge-high { background: rgba(255,59,48,0.25); color: #ff3b30; }
+.badge-medium { background: rgba(255,149,0,0.25); color: #ff9500; }
+.badge-low { background: rgba(142,142,147,0.35); color: #8e8e93; }
+
+/* Chat / AI Assistant */
+.chat-wrapper { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+.chat-box {
+    height: 360px;
+    overflow-y: auto;
+    padding: 20px;
+    margin-bottom: 0;
+    border-radius: 14px;
+    background: rgba(0,0,0,0.15);
+}
+.chat-box::-webkit-scrollbar { width: 6px; }
+.chat-box::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); border-radius: 3px; }
+.chat-box::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+.chat-message {
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    padding: 12px 14px;
+    border-radius: 12px;
+    max-width: 90%;
+}
+.chat-message.user { align-self: flex-end; background: rgba(0,122,255,0.25); margin-left: auto; }
+.chat-message.ai { background: rgba(255,255,255,0.08); }
+.chat-input-row { display: flex; gap: 12px; align-items: stretch; }
+.chat-input-row input { flex: 1; margin-top: 0; }
+.chat-input-row button { width: auto; min-width: 100px; margin-top: 0; }
+.assistant-quick-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.assistant-quick-actions span {
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.assistant-quick-actions span:hover { background: rgba(0,122,255,0.3); }
+
+/* Floating AI Assistant - right corner */
+.ai-assistant-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(0,122,255,0.4);
+    z-index: 1000;
+    transition: transform 0.2s;
+}
+.ai-assistant-fab:hover { transform: scale(1.08); }
+.ai-assistant-fab svg { width: 28px; height: 28px; }
+.ai-assistant-panel {
+    position: fixed;
+    bottom: 90px;
+    right: 24px;
+    width: 380px;
+    max-height: 480px;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    z-index: 10001;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+.ai-assistant-panel.open { display: flex; }
+.ai-assistant-panel .chat-box { height: 320px; }
+.ai-assistant-panel .chat-input-row button { min-width: 80px; }
+
+/* Admin dashboard */
+.admin-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+}
+.admin-summary-card {
+    padding: 20px;
+    text-align: center;
+    border-radius: 14px;
+}
+.admin-summary-card .summary-label {
+    font-size: 0.85rem;
+    opacity: 0.8;
+    margin-bottom: 8px;
+}
+.admin-summary-card .summary-value {
+    font-size: 24px;
+    font-weight: 700;
+}
+.admin-filters {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    padding: 20px;
+    border-radius: 14px;
+    align-items: flex-end;
+}
+.admin-filters label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.9rem;
+    opacity: 0.9;
+    min-width: 160px;
+}
+.admin-filters select {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.12);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.15);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.admin-filters select:hover { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.25); }
+.admin-filters select:focus { outline: none; border-color: #007aff; }
+.admin-filters button {
+    padding: 12px 24px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    color: white;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s;
+    height: fit-content;
+    margin-top: 0;
+    width: auto;
+    min-width: 120px;
+}
+.admin-filters button:hover { transform: scale(1.03); }
+.complaint-img-wrap {
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(0,0,0,0.2);
+}
+.complaint-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.admin-tabs button.admin-tab {
+    padding: 10px 20px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.8);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.admin-tabs button.admin-tab:hover {
+    background: rgba(255,255,255,0.1);
+}
+.admin-tabs button.admin-tab.active {
+    background: linear-gradient(135deg, #007aff, #5856d6);
+    border-color: transparent;
+    color: white;
+}
+.admin-complaint-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+    padding: 22px 24px;
+    margin-bottom: 16px;
+    border-radius: 16px;
+    transition: all 0.2s;
+    border-left: 4px solid transparent;
+}
+.admin-complaint-row:hover {
+    transform: translateX(4px);
+    border-left-color: #007aff;
+    background: rgba(255,255,255,0.08);
+}
+.admin-complaint-row.resolved {
+    opacity: 0.85;
+    border-left-color: rgba(52,199,89,0.5);
+}
+.admin-complaint-row .complaint-main {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.admin-complaint-row .complaint-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 4px;
+}
+.admin-complaint-row .complaint-id {
+    font-size: 0.75rem;
+    opacity: 0.6;
+    font-family: monospace;
+}
+.admin-complaint-row .complaint-desc {
+    font-size: 1rem;
+    line-height: 1.5;
+    opacity: 0.95;
+    margin-bottom: 4px;
+}
+.admin-complaint-row .complaint-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.85rem;
+    opacity: 0.85;
+}
+.admin-complaint-row .complaint-meta-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.admin-complaint-row .complaint-meta-label {
+    opacity: 0.7;
+}
+.admin-complaint-row .complaint-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-end;
+    justify-content: flex-start;
+}
+.admin-complaint-row .resolve-btn {
+    padding: 10px 20px;
+    border-radius: 12px;
+    background: rgba(52,199,89,0.25);
+    color: #34c759;
+    border: 1px solid rgba(52,199,89,0.4);
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    transition: all 0.2s;
+    min-width: 110px;
+}
+.admin-complaint-row .resolve-btn:hover:not(:disabled) {
+    background: rgba(52,199,89,0.4);
+    border-color: rgba(52,199,89,0.6);
+    transform: scale(1.05);
+}
+.admin-complaint-row .resolve-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: rgba(142,142,147,0.2);
+    border-color: rgba(142,142,147,0.3);
+    color: #8e8e93;
+}
+.admin-complaint-row .date-info {
+    font-size: 0.8rem;
+    opacity: 0.6;
+    margin-top: 4px;
+}
+#adminComplaintList {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* Home page footer / govt style */
+.home-footer {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+.footer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 28px;
+    margin-bottom: 32px;
+}
+.footer-block h4 { font-size: 0.95rem; margin-bottom: 12px; opacity: 0.95; }
+.footer-block ul { list-style: none; }
+.footer-block li { margin-bottom: 8px; font-size: 0.9rem; opacity: 0.8; }
+.footer-block a { color: inherit; text-decoration: none; }
+.footer-block a:hover { opacity: 1; text-decoration: underline; }
+.helpline-card {
+    padding: 16px 20px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.helpline-card .hl-num { font-weight: 700; font-size: 1.1rem; }
+.announcement-bar {
+    padding: 14px 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border-left: 4px solid #007aff;
+}
+.copyright { font-size: 0.85rem; opacity: 0.7; text-align: center; padding: 20px 0; }
+
+/* Analytics charts */
+.analytics-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.analytics-charts .chart-card {
+    padding: 24px;
+    border-radius: 16px;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+}
+.analytics-charts .chart-card h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+    opacity: 0.95;
+}
+.analytics-charts .chart-card canvas { flex: 1; max-height: 220px; }
+@media (max-width: 700px) { .analytics-charts { grid-template-columns: 1fr; } }
+
+</style>
+</head>
+
+<body>
+
+<!-- AUTH SCREEN -->
+<div class="center" id="authScreen">
+    <div class="glass auth-card">
+        <h2 id="authTitle">Login</h2>
+
+        <input id="gmail" placeholder="Gmail address">
+        <input id="password" type="password" placeholder="Password">
+
+        <select id="roleSelect">
+            <option value="user">Public Citizen</option>
+            <option value="admin">Government Worker</option>
+        </select>
+
+        <button onclick="authAction()">Continue</button>
+        <div id="authMsg" style="margin-top:10px;"></div>
+        <div class="link" onclick="toggleAuth()">Switch to Register/Login</div>
+    </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+
+    <div class="glass navbar">
+        <div class="brand">
+            <div class="brand-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <div>
+                <div class="brand-text">Civic Intelligence</div>
+                <div class="brand-tag">Complaint &amp; Governance</div>
+            </div>
+        </div>
+        <div class="nav-links" id="navLinks">
+            <span onclick="showSection('home')">Home</span>
+            <span onclick="showSection('raise')" id="navRaise">Raise Complaint</span>
+            <span onclick="showSection('my')" id="navMy">My Complaints</span>
+            <span onclick="showSection('admin')" id="navAdmin" style="display:none;">All Complaints</span>
+            <span onclick="showSection('analytics')">Analytics</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <div id="creditsBadge" class="credits-badge" style="display:none;" title="Genuine complaints - earn credits for government recognition">
+                <span class="credits-icon">🏆</span> <span id="creditsCount">0</span> Credits
+            </div>
+            <div class="ai-fab-btn" onclick="toggleAssistantPanel()" title="AI Assistant">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="logout" onclick="logout()">Logout</div>
+        </div>
+    </div>
+
+    <!-- HOME -->
+    <div id="home" class="section active">
+        <div class="glass raise-hero" style="margin-bottom:24px;">
+            <h2>Complaint Dashboard</h2>
+            <p>Overview of civic complaints and platform activity. Raise issues, track status, and get insights.</p>
+        </div>
+        <div class="card-container">
+            <div class="glass stat-card">
+                <div class="card-icon" style="background:rgba(0,122,255,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+                <h3>Total Complaints</h3>
+                <p class="stat-value" id="totalCount">0</p>
+            </div>
+            <div class="glass stat-card">
+                <div class="card-icon" style="background:rgba(255,204,0,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <h3>Pending</h3>
+                <p class="stat-value" id="pendingCount">0</p>
+            </div>
+            <div class="glass stat-card">
+                <div class="card-icon" style="background:rgba(52,199,89,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+                <h3>Resolved</h3>
+                <p class="stat-value" id="approvedCount">0</p>
+            </div>
+        </div>
+        <div class="section-title" style="margin-top:28px;">
+            <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+            Quick actions
+        </div>
+        <div class="feature-grid" id="homeQuickActions">
+            <div class="glass feature-card" onclick="showSection('raise')">
+                <div class="feature-icon" style="background:rgba(255,149,0,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+                <div class="feature-title">Raise Complaint</div>
+                <div class="feature-desc">Submit a new issue</div>
+            </div>
+            <div class="glass feature-card" onclick="showSection('my')">
+                <div class="feature-icon" style="background:rgba(88,86,214,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+                <div class="feature-title">My Complaints</div>
+                <div class="feature-desc">Track your submissions</div>
+            </div>
+            <div class="glass feature-card" onclick="showSection('analytics')">
+                <div class="feature-icon" style="background:rgba(0,122,255,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+                <div class="feature-title">Analytics</div>
+                <div class="feature-desc">Platform insights</div>
+            </div>
+            <div class="glass feature-card" onclick="toggleAssistantPanel()">
+                <div class="feature-icon" style="background:rgba(52,199,89,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+                <div class="feature-title">AI Assistant</div>
+                <div class="feature-desc">Get help &amp; guidance</div>
+            </div>
+        </div>
+        <div class="home-footer" id="homeFooter">
+            <div class="glass announcement-bar">
+                <strong>Platform Update:</strong> Complaints are auto-classified by AI. Resolved issues are marked by officials and reflected in your dashboard.
+            </div>
+            <div class="footer-grid">
+                <div class="glass footer-block" style="padding:20px;">
+                    <h4>Quick Links</h4>
+                    <ul><li><a href="#" onclick="showSection('raise');return false;">File a Complaint</a></li><li><a href="#" onclick="showSection('my');return false;">Track Complaints</a></li><li><a href="#" onclick="showSection('analytics');return false;">View Analytics</a></li><li><a href="#" onclick="toggleAssistantPanel();return false;">AI Help</a></li></ul>
+                </div>
+                <div class="glass footer-block" style="padding:20px;">
+                    <h4>Helpline</h4>
+                    <div class="helpline-card" style="background:rgba(255,255,255,0.05);"><span class="hl-num">1800-123-4567</span><br><span style="font-size:0.85rem;">Civic Grievance</span></div>
+                    <div class="helpline-card" style="background:rgba(255,255,255,0.05);"><span class="hl-num">support@civicplatform.gov</span><br><span style="font-size:0.85rem;">Email Support</span></div>
+                </div>
+                <div class="glass footer-block" style="padding:20px;">
+                    <h4>How It Works</h4>
+                    <ul><li>1. Submit complaint with location &amp; details</li><li>2. AI classifies category &amp; priority</li><li>3. Department receives &amp; assigns</li><li>4. Resolution updated when resolved</li></ul>
+                </div>
+            </div>
+            <div class="copyright">© Civic Intelligence Platform. Citizen-Centric Governance.</div>
+        </div>
+    </div>
+
+    <!-- RAISE -->
+    <div id="raise" class="section">
+        <div class="section-title">
+            <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
+            Raise a Complaint
+        </div>
+        <div class="glass raise-form-card">
+            <div class="form-group">
+                <label for="complaintLocation">Location</label>
+                <input id="complaintLocation" placeholder="Street, area, landmark (e.g. MG Road near City Park)">
+                <button type="button" id="useLiveLocationBtn" onclick="captureLiveLocation()" style="margin-top:8px; width:auto; padding:8px 16px; background:rgba(52,199,89,0.2); color:#34c759;">📍 Use current location</button>
+                <input type="hidden" id="complaintLat">
+                <input type="hidden" id="complaintLng">
+            </div>
+            <div class="form-group">
+                <label for="complaintImage">Attach image (optional)</label>
+                <input id="complaintImage" type="file" accept="image/*">
+            </div>
+            <div class="form-group">
+                <label for="complaintText">Describe your civic issue (road, sanitation, water, drainage, traffic, etc.)</label>
+                <textarea id="complaintText" rows="5" placeholder="e.g. Large pothole on Main Street near the park causing accidents..."></textarea>
+            </div>
+            <button onclick="submitComplaint()">Submit Complaint</button>
+            <div id="submitResult" style="margin-top:24px;"></div>
+        </div>
+        <div class="glass tips-card">
+            <h4><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span> Tips for a good complaint</h4>
+            <ul>
+                <li>Mention location (street, landmark) clearly.</li>
+                <li>Describe the issue in a few sentences.</li>
+                <li>AI will auto-classify category and priority.</li>
+            </ul>
+        </div>
+        <div class="section-title" style="margin-top:24px;">
+            <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></div>
+            Common categories (auto-detected)
+        </div>
+        <div class="feature-grid">
+            <div class="glass feature-card">
+                <div class="feature-icon" style="background:rgba(140,90,50,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M4 16h4v4H4zM4 10h4v6H4zM4 4h4v6H4zM10 4h4v16h-4zM16 4h4v6h-4zM16 12h4v8h-4z"/></svg></div>
+                <div class="feature-title">Pothole</div>
+                <div class="feature-desc">Road Maintenance</div>
+            </div>
+            <div class="glass feature-card">
+                <div class="feature-icon" style="background:rgba(100,100,100,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/><path d="M3 6l2-4h14l2 4"/><line x1="8" y1="11" x2="16" y2="11"/></svg></div>
+                <div class="feature-title">Garbage</div>
+                <div class="feature-desc">Sanitation</div>
+            </div>
+            <div class="glass feature-card">
+                <div class="feature-icon" style="background:rgba(0,122,255,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+                <div class="feature-title">Water</div>
+                <div class="feature-desc">Water Supply</div>
+            </div>
+            <div class="glass feature-card">
+                <div class="feature-icon" style="background:rgba(88,86,214,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-8M6 14v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><path d="M2 22h20"/></svg></div>
+                <div class="feature-title">Drainage</div>
+                <div class="feature-desc">Infrastructure</div>
+            </div>
+            <div class="glass feature-card">
+                <div class="feature-icon" style="background:rgba(255,149,0,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+                <div class="feature-title">Traffic</div>
+                <div class="feature-desc">Traffic Control</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MY COMPLAINTS -->
+    <div id="my" class="section">
+        <div class="section-title">
+            <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+            My Complaints
+        </div>
+        <div class="glass tips-card" style="margin-bottom:20px;">
+            <p style="opacity:0.9; margin:0;">Track the status and priority of complaints you have submitted. Click Home or Raise Complaint to add more.</p>
+        </div>
+        <div id="complaintList"></div>
+        <div id="complaintListEmpty" class="glass tips-card" style="display:none; text-align:center; opacity:0.9;">
+            <p>You haven't submitted any complaints yet. Go to <span class="link" onclick="showSection('raise')" style="display:inline;">Raise Complaint</span> to get started.</p>
+        </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div id="analytics" class="section">
+        <div class="section-title">
+            <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+            Platform Analytics
+        </div>
+        <div class="card-container">
+            <div class="glass stat-card">
+                <div class="card-icon" style="background:rgba(0,122,255,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+                <h3>Total Complaints</h3>
+                <p class="stat-value" id="analyticsTotal">0</p>
+            </div>
+            <div class="glass stat-card">
+                <div class="card-icon" style="background:rgba(255,204,0,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <h3>Pending</h3>
+                <p class="stat-value" id="analyticsPending">0</p>
+            </div>
+            <div class="glass stat-card">
+                <div class="card-icon" style="background:rgba(52,199,89,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+                <h3>Resolved</h3>
+                <p class="stat-value" id="analyticsApproved">0</p>
+            </div>
+        </div>
+        <div class="analytics-charts">
+            <div class="glass chart-card">
+                <h4>Status Distribution</h4>
+                <canvas id="statusChart"></canvas>
+            </div>
+            <div class="glass chart-card">
+                <h4>Resolution Overview</h4>
+                <canvas id="resolutionChart"></canvas>
+            </div>
+        </div>
+        <div class="glass tips-card" style="margin-top:20px;">
+            <h4><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span> Data-driven governance</h4>
+            <p style="opacity:0.9; margin:0;">Use these metrics to understand complaint volume and resolution rates. More analytics can be added as data grows.</p>
+        </div>
+    </div>
+
+    <!-- ADMIN: Dashboard -->
+    <div id="admin" class="section">
+        <div class="section-title">
+            <div class="title-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+            Admin Dashboard
+        </div>
+        <div class="admin-tabs" style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+            <button class="admin-tab active" onclick="showAdminTab('departments')">By Department</button>
+            <button class="admin-tab" onclick="showAdminTab('clusters')">Issue Clusters (Importance)</button>
+            <button class="admin-tab" onclick="showAdminTab('users')">Unique Users</button>
+            <button class="admin-tab" onclick="showAdminTab('all')">All Complaints</button>
+        </div>
+        <div class="glass admin-summary" id="adminSummary">
+            <div class="glass admin-summary-card">
+                <div class="summary-label">Total Complaints</div>
+                <div class="summary-value" id="adminTotal">0</div>
+            </div>
+            <div class="glass admin-summary-card">
+                <div class="summary-label">Pending</div>
+                <div class="summary-value" id="adminPending">0</div>
+            </div>
+            <div class="glass admin-summary-card">
+                <div class="summary-label">Resolved</div>
+                <div class="summary-value" id="adminResolved">0</div>
+            </div>
+            <div class="glass admin-summary-card">
+                <div class="summary-label">Unique Users</div>
+                <div class="summary-value" id="adminUsers">0</div>
+            </div>
+        </div>
+        <div class="glass admin-filters" style="margin-bottom:16px;">
+            <button onclick="toggleAssistantPanel()" style="background:rgba(52,199,89,0.2); color:#34c759; border-color:#34c759;">💬 AI Assistant</button>
+            <button onclick="cleanDuplicates()" style="background:rgba(255,204,0,0.2); color:#ffcc00; border-color:#ffcc00;">Clean Duplicates</button>
+            <button onclick="cleanUserDuplicates()" style="background:rgba(255,59,48,0.2); color:#ff3b30; border-color:#ff3b30;">Clean User Duplicates</button>
+        </div>
+        <div id="cleanUserResult" style="margin-top:12px;"></div>
+
+        <div id="adminDepartments" class="admin-tab-content"></div>
+        <div id="adminClusters" class="admin-tab-content" style="display:none;"></div>
+        <div id="adminUsersList" class="admin-tab-content" style="display:none;"></div>
+        <div id="adminComplaintList" class="admin-tab-content" style="display:none;">
+            <div class="glass admin-filters" style="margin-bottom:12px;">
+                <label><span>Filter by Priority</span>
+                <select id="filterPriority" onchange="loadAdminComplaints()">
+                    <option value="">All Priorities</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select></label>
+                <label><span>Filter by Status</span>
+                <select id="filterStatus" onchange="loadAdminComplaints()">
+                    <option value="">All Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Resolved">Resolved</option>
+                </select></label>
+            </div>
+            <div id="adminComplaintListContent"></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Floating AI Assistant Panel (right corner) -->
+<div class="glass ai-assistant-panel" id="assistantPanel">
+    <div style="padding:16px 20px; border-bottom:1px solid rgba(255,255,255,0.1); font-weight:600;">AI Assistant</div>
+    <div class="glass chat-box" id="chatBox" style="margin:12px; flex:1;"></div>
+    <div class="assistant-quick-actions" id="assistantQuickActions" style="padding:0 16px 8px;">
+        <span onclick="quickAsk('How do I file a complaint?')">How do I file a complaint?</span>
+        <span onclick="quickAsk('What categories can I report?')">Categories</span>
+        <span onclick="quickAsk('How is priority determined?')">Priority</span>
+        <span onclick="quickAsk('Track my complaint status')">Track status</span>
+    </div>
+    <div class="chat-input-row" style="padding:12px 16px 16px;">
+        <input id="chatInput" placeholder="Ask about civic issues...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+
+let isLogin = true;
+let statusChart, resolutionChart;
+let userRole = "user";
+
+function toggleAuth(){
+    isLogin = !isLogin;
+    document.getElementById("authTitle").innerText = isLogin ? "Login" : "Register";
+}
+
+async function authAction(){
+
+    const endpoint = isLogin ? "/login" : "/register";
+
+    const payload = {
+        gmail: gmail.value,
+        password: password.value,
+        role: roleSelect.value
+    };
+
+    const res = await fetch(endpoint,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    if(!res.ok){
+        authMsg.innerText = data.msg;
+        return;
+    }
+
+    if(isLogin){
+        userRole = (data.role || "user");
+        authScreen.style.display = "none";
+        dashboard.style.display = "block";
+        applyRoleUI();
+        loadAnalytics();
+        loadMyComplaints();
+        loadCredits();
+        if (userRole === "admin") showAdminTab('departments');
+    } else {
+        authMsg.innerText = "Registered successfully. Now login.";
+        isLogin = true;
+        authTitle.innerText = "Login";
+    }
+}
+
+async function loadCredits(){
+    const badge = document.getElementById("creditsBadge");
+    const countEl = document.getElementById("creditsCount");
+    if (!badge || !countEl) return;
+    if (userRole === "admin") {
+        badge.style.display = "none";
+        return;
+    }
+    badge.style.display = "flex";
+    try {
+        const res = await fetch("/api/credits");
+        if (res.ok) {
+            const data = await res.json();
+            countEl.innerText = data.credits ?? 0;
+        } else {
+            countEl.innerText = "0";
+        }
+    } catch(e) {
+        countEl.innerText = "0";
+    }
+}
+function captureLiveLocation(){
+    const loc = document.getElementById("complaintLocation");
+    const latEl = document.getElementById("complaintLat");
+    const lngEl = document.getElementById("complaintLng");
+    const btn = document.getElementById("useLiveLocationBtn");
+    if (!navigator.geolocation) {
+        alert("Geolocation not supported. Use HTTPS or localhost.");
+        return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "Getting location..."; }
+    const opts = { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 };
+    navigator.geolocation.getCurrentPosition(
+        (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            if (latEl) latEl.value = lat;
+            if (lngEl) lngEl.value = lng;
+            if (loc) loc.value = loc.value ? loc.value + " (GPS: " + lat.toFixed(5) + ", " + lng.toFixed(5) + ")" : "GPS: " + lat.toFixed(5) + ", " + lng.toFixed(5);
+            if (btn) { btn.disabled = false; btn.textContent = "✓ Location captured"; btn.style.color = "#34c759"; }
+        },
+        (err) => {
+            const msg = err.code === 1 ? "Location denied. Enable in browser settings." : err.code === 2 ? "Location unavailable." : "Location error. Try HTTPS.";
+            alert(msg);
+            if (btn) { btn.disabled = false; btn.textContent = "📍 Use current location"; }
+        },
+        opts
+    );
+}
+function applyRoleUI(){
+    const navRaise = document.getElementById("navRaise");
+    const navMy = document.getElementById("navMy");
+    const navAdmin = document.getElementById("navAdmin");
+    const creditsBadge = document.getElementById("creditsBadge");
+    if (creditsBadge) creditsBadge.style.display = userRole === "admin" ? "none" : "flex";
+    const homeFooter = document.querySelector(".home-footer");
+    const homeQuickActions = document.querySelector("#homeQuickActions");
+    if (userRole === "admin") {
+        if (navRaise) navRaise.style.display = "none";
+        if (navMy) navMy.style.display = "none";
+        if (navAdmin) navAdmin.style.display = "";
+        if (homeFooter) homeFooter.innerHTML = `<div class="glass announcement-bar"><strong>Admin Dashboard:</strong> Review and resolve complaints. Use filters for priority and status.</div><div class="copyright">© Civic Intelligence Platform. Government Admin.</div>`;
+        const qa = document.getElementById("homeQuickActions");
+        if (qa) qa.innerHTML = `<div class="glass feature-card" onclick="showSection('admin')"><div class="feature-icon" style="background:rgba(255,59,48,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></div><div class="feature-title">All Complaints</div><div class="feature-desc">Review &amp; resolve</div></div><div class="glass feature-card" onclick="showSection('analytics')"><div class="feature-icon" style="background:rgba(0,122,255,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div><div class="feature-title">Analytics</div><div class="feature-desc">Platform insights</div></div><div class="glass feature-card" onclick="toggleAssistantPanel()"><div class="feature-icon" style="background:rgba(52,199,89,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="feature-title">AI Assistant</div><div class="feature-desc">Get help</div></div>`;
+    } else {
+        if (navRaise) navRaise.style.display = "";
+        if (navMy) navMy.style.display = "";
+        if (navAdmin) navAdmin.style.display = "none";
+    }
+}
+function toggleAssistantPanel(){
+    const panel = document.getElementById("assistantPanel");
+    if (panel) {
+        panel.classList.toggle("open");
+        if (panel.classList.contains("open")) initAssistant();
+    }
+}
+function showSection(id){
+    document.querySelectorAll(".section").forEach(sec => sec.classList.remove("active"));
+    const el = document.getElementById(id);
+    if (el) el.classList.add("active");
+    if (id === "analytics") loadAnalytics();
+    if (id === "admin") showAdminTab('departments');
+    if (id === "home" || id === "my") loadCredits();
+    if (id === "my") loadMyComplaints();
+}
+
+async function submitComplaint(){
+    // Show "submitted" message immediately
+    submitResult.innerHTML = `
+        <div class="glass complaint-item" style="margin-top:12px;">
+            <div class="item-icon" style="background:rgba(52,199,89,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="item-body">
+                <div class="item-desc">Submitting complaint...</div>
+            </div>
+        </div>`;
+    
+    // Disable submit button to prevent double submission
+    const submitBtn = document.querySelector('button[onclick="submitComplaint()"]');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = "0.6";
+        submitBtn.style.cursor = "not-allowed";
+    }
+    
+    const formData = new FormData();
+    formData.append("description", complaintText.value);
+    formData.append("location", complaintLocation.value);
+    const lat = document.getElementById("complaintLat");
+    const lng = document.getElementById("complaintLng");
+    if (lat && lat.value) formData.append("lat", lat.value);
+    if (lng && lng.value) formData.append("lng", lng.value);
+    if (complaintImage.files[0]) {
+        formData.append("image", complaintImage.files[0]);
+    }
+
+    const res = await fetch("/submit",{
+        method:"POST",
+        body: formData
+    });
+
+    // Re-enable submit button
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.style.opacity = "1";
+        submitBtn.style.cursor = "pointer";
+    }
+
+    if (!res.ok) {
+        let errorMsg = "Unable to submit complaint.";
+        let isDuplicate = false;
+        try {
+            const err = await res.json();
+            if (err && err.msg) errorMsg = err.msg;
+            if (err && err.duplicate) isDuplicate = true;
+        } catch(e) {}
+        
+        const errorClass = isDuplicate ? "badge-high" : "";
+        let errorDisplay = `<div class="glass tips-card" style="margin-top:12px; color:#ff3b30; ${isDuplicate ? 'border-left: 4px solid #ff3b30; background:rgba(255,59,48,0.1);' : ''}">`;
+        if (isDuplicate) {
+            errorDisplay += `<div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <strong>Duplicate Complaint Detected</strong>
+            </div>`;
+        }
+        errorDisplay += `<div>${escapeHtml(errorMsg)}</div>`;
+        if (isDuplicate) {
+            errorDisplay += `<div style="margin-top:8px; font-size:0.9em; opacity:0.9;">Please check your "My Complaints" section to view your existing complaint.</div>`;
+        }
+        errorDisplay += `</div>`;
+        submitResult.innerHTML = errorDisplay;
+        return;
+    }
+
+    // Success - show "Submitted" immediately
+    const data = await res.json();
+    const catDisplay = data.category_display || (data.category ? data.category + " - " + (data.department || "") : "General");
+    let duplicateMsg = "";
+    if (data.duplicates_deleted && data.duplicates_deleted > 0) {
+        duplicateMsg = `<div style="margin-top:8px; padding:10px; background:rgba(255,204,0,0.2); border-radius:8px; border-left:3px solid #ffcc00;">
+            <div style="display:flex; align-items:center; gap:8px; color:#ffcc00;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+                <strong>${data.duplicates_deleted} duplicate complaint(s) automatically removed</strong>
+            </div>
+            <div style="margin-top:4px; font-size:0.9em; opacity:0.9;">AI detected and removed similar complaints from your account.</div>
+        </div>`;
+    }
+    submitResult.innerHTML = `
+        <div class="glass complaint-item">
+            <div class="item-icon" style="background:rgba(52,199,89,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+            <div class="item-body">
+                <div class="item-desc">Complaint submitted successfully.</div>
+                ${duplicateMsg}
+                <div class="item-meta">
+                    <span>Category: <span class="badge badge-approved">${escapeHtml(catDisplay)}</span></span>
+                    <span>Priority: <span class="badge ${priorityClass(data.priority)}">${escapeHtml(data.priority)}</span></span>
+                </div>
+            </div>
+        </div>`;
+
+    // Clear form after successful submission
+    complaintText.value = "";
+    complaintLocation.value = "";
+    complaintImage.value = "";
+    const clat = document.getElementById("complaintLat");
+    const clng = document.getElementById("complaintLng");
+    if (clat) clat.value = "";
+    if (clng) clng.value = "";
+
+    loadAnalytics();
+    loadMyComplaints();
+    loadCredits();
+}
+
+function statusIcon(s){
+    const pending = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+    const resolved = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>';
+    const sl = (s || "").toLowerCase();
+    return (sl === "approved" || sl === "resolved") ? resolved : pending;
+}
+function priorityClass(p){
+    if (!p) return "badge-low";
+    const x = p.toLowerCase();
+    if (x === "high") return "badge-high";
+    if (x === "medium") return "badge-medium";
+    return "badge-low";
+}
+async function loadMyComplaints(){
+    const res = await fetch("/my_complaints");
+    const data = await res.json();
+
+    complaintList.innerHTML = "";
+    const emptyEl = document.getElementById("complaintListEmpty");
+    if (data.length === 0) {
+        if (emptyEl) emptyEl.style.display = "block";
+        return;
+    }
+    if (emptyEl) emptyEl.style.display = "none";
+
+    const iconBg = (s) => (["approved","resolved"].includes((s||"").toLowerCase())) ? "rgba(52,199,89,0.25)" : "rgba(255,204,0,0.25)";
+    const fmtCat = (cat, dept) => cat && dept ? (cat.replace(/\b\w/g, c=>c.toUpperCase()) + " - " + dept) : (cat ? cat.replace(/\b\w/g, c=>c.toUpperCase()) : "General");
+    data.forEach(c => {
+        const desc = c.description || c[0];
+        const status = c.status || c[1];
+        const priority = c.priority || c[2];
+        const category = c.category || c[3];
+        const department = c.department || c[4];
+        const gmail = c.gmail || c[5] || "";
+        const imgPath = c.image_path || c[6];
+        
+        const catDisplay = fmtCat(category, department);
+        const username = gmail ? gmail.split('@')[0] : "User";
+        const imgFile = imgPath ? String(imgPath).replace(/^.*[\\\\/]/, "") : "";
+        const imgUrl = imgFile ? "/uploads/" + encodeURIComponent(imgFile) : "";
+        const imgHtml = imgUrl ? `<div class="complaint-img-wrap" style="flex-shrink:0;"><img src="${imgUrl}" alt="Complaint" class="complaint-img" loading="lazy" onerror="this.parentElement.style.display='none'"></div>` : "";
+        complaintList.innerHTML += `
+            <div class="glass complaint-item" style="display:flex; gap:16px; align-items:flex-start;">
+                ${imgHtml}
+                <div style="flex:1; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                        <div class="item-icon" style="background:${iconBg(status)}; width:36px; height:36px;">${statusIcon(status)}</div>
+                    </div>
+                    <div class="item-desc">${escapeHtml(desc)}</div>
+                    <div class="item-meta">
+                        <span>Submitted by: <span class="badge badge-approved">${escapeHtml(username)}</span></span>
+                        <span>Category: <span class="badge badge-approved">${escapeHtml(catDisplay)}</span></span>
+                        <span>Status: <span class="badge badge-${(["approved","resolved"].includes((status||"").toLowerCase())) ? "resolved" : "pending"}">${escapeHtml(status || "Pending")}</span></span>
+                        <span>Priority: <span class="badge ${priorityClass(priority)}">${escapeHtml(priority || "Low")}</span></span>
+                    </div>
+                </div>
+            </div>`;
+    });
+}
+function escapeHtml(t){ if (!t) return ""; const d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+
+function showAdminTab(tab){
+    document.querySelectorAll(".admin-tab-content").forEach(el => el.style.display = "none");
+    document.querySelectorAll(".admin-tabs button.admin-tab").forEach(el => el.classList.remove("active"));
+    if (tab === "departments") {
+        document.getElementById("adminDepartments").style.display = "block";
+        document.querySelector(".admin-tabs button:nth-child(1)").classList.add("active");
+        loadAdminDashboard();
+    } else if (tab === "clusters") {
+        document.getElementById("adminClusters").style.display = "block";
+        document.querySelector(".admin-tabs button:nth-child(2)").classList.add("active");
+        loadAdminDashboard();
+    } else if (tab === "users") {
+        document.getElementById("adminUsersList").style.display = "block";
+        document.querySelector(".admin-tabs button:nth-child(3)").classList.add("active");
+        loadAdminDashboard();
+    } else {
+        document.getElementById("adminComplaintList").style.display = "block";
+        document.querySelector(".admin-tabs button:nth-child(4)").classList.add("active");
+        loadAdminComplaints();
+    }
+}
+
+let adminDashboardData = null;
+async function loadAdminDashboard(){
+    const res = await fetch("/admin/dashboard");
+    if (!res.ok) return;
+    adminDashboardData = await res.json();
+
+    const complaints = adminDashboardData.complaints || [];
+    const total = complaints.length;
+    const pending = complaints.filter(c => (c.status || "").toLowerCase() === "pending").length;
+    const resolved = complaints.filter(c => ["resolved","approved"].includes((c.status || "").toLowerCase())).length;
+    document.getElementById("adminTotal").innerText = total;
+    document.getElementById("adminPending").innerText = pending;
+    document.getElementById("adminResolved").innerText = resolved;
+    document.getElementById("adminUsers").innerText = (adminDashboardData.unique_users || []).length;
+
+    renderDepartmentCards(adminDashboardData.departments || []);
+    renderIssueClusters(adminDashboardData.issue_clusters || []);
+    renderUniqueUsers(adminDashboardData.unique_users || [], complaints);
+}
+
+function renderDepartmentCards(departments){
+    const el = document.getElementById("adminDepartments");
+    if (!el) return;
+    el.innerHTML = departments.map(d => `
+        <div class="glass admin-dept-card" style="display:inline-block; padding:20px; margin:8px; min-width:200px; border-radius:12px;">
+            <div style="font-weight:600; font-size:1.1rem; margin-bottom:8px;">${escapeHtml(d.department)}</div>
+            <div style="font-size:1.5rem; font-weight:700;">${d.count}</div>
+            <div style="opacity:0.8; font-size:0.85rem;">Pending: ${d.pending || 0} | Resolved: ${d.resolved || 0}</div>
+        </div>
+    `).join("");
+}
+
+function renderIssueClusters(clusters){
+    const el = document.getElementById("adminClusters");
+    if (!el) return;
+    if (clusters.length === 0) {
+        el.innerHTML = "<div class='glass tips-card' style='padding:24px;'>No clustered issues (multiple complainers at same location + category).</div>";
+        return;
+    }
+    el.innerHTML = clusters.map(c => `
+        <div class="glass admin-cluster-card" style="padding:16px; margin-bottom:12px; border-radius:12px; border-left:4px solid ${c.priority==='High'?'#ff3b30':c.priority==='Medium'?'#ffcc00':'#34c759'};">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap;">
+                <div>
+                    <strong>${escapeHtml(c.location)}</strong> — ${escapeHtml(c.category)} (${escapeHtml(c.department)})
+                    <div style="margin-top:8px; font-size:0.9em;">${c.complaint_count} complainers | Priority: <span class="badge ${c.priority==='High'?'badge-high':c.priority==='Medium'?'badge-medium':'badge-low'}">${escapeHtml(c.priority)}</span></div>
+                </div>
+                <div style="min-width:120px;">
+                    <div style="font-size:0.75rem; margin-bottom:4px;">Importance</div>
+                    <div style="background:rgba(0,0,0,0.2); border-radius:8px; height:12px; overflow:hidden;">
+                        <div style="height:100%; width:${Math.min(100, c.importance_percent || c.complaint_count*20)}%; background:linear-gradient(90deg,#34c759,#ffcc00,#ff3b30); border-radius:8px;"></div>
+                    </div>
+                    <div style="font-size:0.75rem; margin-top:4px;">${c.complaint_count} complaint(s)</div>
+                </div>
+            </div>
+        </div>
+    `).join("");
+}
+
+function renderUniqueUsers(users, complaints){
+    const el = document.getElementById("adminUsersList");
+    if (!el) return;
+    el.innerHTML = users.map((u, idx) => {
+        const userComplaints = complaints.filter(c => c.gmail === u.gmail);
+        const username = u.gmail ? u.gmail.split('@')[0] : "Unknown";
+        const safeId = "user_" + idx;
+        return `
+        <div class="glass admin-user-card" style="padding:16px; margin-bottom:12px; border-radius:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="document.getElementById('${safeId}').style.display = document.getElementById('${safeId}').style.display === 'none' ? 'block' : 'none'">
+                <div><strong>${escapeHtml(username)}</strong> <span style="opacity:0.7;">(${escapeHtml(u.gmail)})</span></div>
+                <div><span class="badge badge-approved">${u.complaint_count} complaint(s)</span></div>
+            </div>
+            <div id="${safeId}" style="display:none; margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,0.1);">
+                ${userComplaints.map(c => {
+                    const uImgFile = c.image_path ? String(c.image_path).replace(/^.*[\\\\/]/, "") : "";
+                    const uImgUrl = uImgFile ? "/uploads/" + encodeURIComponent(uImgFile) : "";
+                    const uImgHtml = uImgUrl ? `<div class="complaint-img-wrap" style="float:left; margin-right:12px; width:60px; height:60px;"><img src="${uImgUrl}" alt="" class="complaint-img" loading="lazy"></div>` : "";
+                    return `
+                    <div class="glass complaint-item" style="margin-bottom:8px; padding:12px; overflow:hidden;">
+                        ${uImgHtml}
+                        <div>${escapeHtml(c.description || "")}</div>
+                        <div style="margin-top:8px; font-size:0.85em;">
+                            <span class="badge badge-approved">${escapeHtml(c.category)}</span>
+                            <span class="badge badge-${c.status==='Resolved'||c.status==='Approved'?'resolved':'pending'}">${escapeHtml(c.status)}</span>
+                            <span class="badge ${c.priority==='High'?'badge-high':c.priority==='Medium'?'badge-medium':'badge-low'}">${escapeHtml(c.priority)}</span>
+                        </div>
+                    </div>
+                `;
+                }).join("")}
+            </div>
+        </div>
+        `;
+    }).join("");
+}
+
+
+async function loadAdminComplaints(){
+    const list = document.getElementById("adminComplaintListContent");
+    if (!list) return;
+    const priority = document.getElementById("filterPriority")?.value || "";
+    const status = document.getElementById("filterStatus")?.value || "";
+    let url = "/admin/complaints?";
+    if (priority) url += "priority=" + encodeURIComponent(priority) + "&";
+    if (status) url += "status=" + encodeURIComponent(status) + "&";
+    const res = await fetch(url);
+    if (!res.ok) { 
+        list.innerHTML = "<div class='glass tips-card' style='padding:24px; text-align:center;'>Unauthorized or error loading complaints.</div>"; 
+        return; 
+    }
+    const data = await res.json();
+    
+    // Update summary counts
+    const total = data.length;
+    const pending = data.filter(c => (c.status || "").toLowerCase() === "pending").length;
+    const resolved = data.filter(c => ["resolved","approved"].includes((c.status || "").toLowerCase())).length;
+    const adminTotal = document.getElementById("adminTotal");
+    const adminPending = document.getElementById("adminPending");
+    const adminResolved = document.getElementById("adminResolved");
+    if (adminTotal) adminTotal.innerText = total;
+    if (adminPending) adminPending.innerText = pending;
+    if (adminResolved) adminResolved.innerText = resolved;
+    
+    list.innerHTML = "";
+    if (data.length === 0) { 
+        list.innerHTML = "<div class='glass tips-card' style='padding:24px; text-align:center;'>No complaints match the selected filters.</div>"; 
+        return; 
+    }
+    
+    const fmtCat = (cat, dept) => cat && dept ? (cat.replace(/\b\w/g, c=>c.toUpperCase()) + " - " + dept) : (cat ? cat.replace(/\b\w/g, c=>c.toUpperCase()) : "General");
+    
+    // Group complaints by department
+    const byDept = {};
+    data.forEach(c => {
+        const dept = c.department || "General Department";
+        if (!byDept[dept]) byDept[dept] = [];
+        byDept[dept].push(c);
+    });
+    const formatDate = (dateStr) => {
+        if (!dateStr) return "";
+        try {
+            const d = new Date(dateStr);
+            return d.toLocaleDateString() + " " + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        } catch(e) { return dateStr; }
+    };
+    
+    Object.keys(byDept).sort().forEach(dept => {
+        const deptComplaints = byDept[dept];
+        list.innerHTML += `<div class="admin-dept-group" style="margin-bottom:24px;">
+            <div class="glass admin-dept-header" style="padding:12px 16px; border-radius:12px 12px 0 0; font-weight:600; background:rgba(0,122,255,0.15); border-bottom:1px solid rgba(255,255,255,0.1);">
+                ${escapeHtml(dept)} <span class="badge badge-approved" style="margin-left:8px;">${deptComplaints.length}</span>
+            </div>
+            <div style="padding:12px; background:rgba(255,255,255,0.02); border-radius:0 0 12px 12px;">`;
+        deptComplaints.forEach(c => {
+        const catDisplay = fmtCat(c.category, c.department);
+        const isResolved = ["resolved","approved"].includes((c.status||"").toLowerCase());
+        const rowClass = isResolved ? "admin-complaint-row resolved" : "admin-complaint-row";
+        const username = c.gmail ? c.gmail.split('@')[0] : "Unknown";
+        const adminImgFile = c.image_path ? String(c.image_path).replace(/^.*[\\\\/]/, "") : "";
+        const adminImgUrl = adminImgFile ? "/uploads/" + encodeURIComponent(adminImgFile) : "";
+        const adminImgHtml = adminImgUrl ? `<div class="complaint-img-wrap" style="flex-shrink:0;"><img src="${adminImgUrl}" alt="Complaint" class="complaint-img" loading="lazy" onerror="this.parentElement.style.display='none'"></div>` : "";
+        list.innerHTML += `
+            <div class="glass ${rowClass}" data-id="${c.id}" style="display:flex; gap:16px; align-items:flex-start;">
+                ${adminImgHtml}
+                <div class="complaint-main" style="flex:1; min-width:0;">
+                    <div class="complaint-header">
+                        <div class="complaint-id">ID: #${c.id}</div>
+                        <div class="complaint-id" style="margin-left:12px;">User: ${escapeHtml(username)}</div>
+                    </div>
+                    <div class="complaint-desc">${escapeHtml(c.description)}</div>
+                    <div class="complaint-meta">
+                        <div class="complaint-meta-item">
+                            <span class="complaint-meta-label">Filed by:</span>
+                            <span>${escapeHtml(c.gmail || "Unknown")}</span>
+                        </div>
+                        <div class="complaint-meta-item">
+                            <span class="complaint-meta-label">Location:</span>
+                            <span>${escapeHtml(c.location || "Not specified")}</span>
+                        </div>
+                        <div class="complaint-meta-item">
+                            <span class="complaint-meta-label">Category:</span>
+                            <span class="badge badge-approved">${escapeHtml(catDisplay)}</span>
+                        </div>
+                        <div class="complaint-meta-item">
+                            <span class="complaint-meta-label">Status:</span>
+                            <span class="badge badge-${isResolved ? "resolved" : "pending"}">${escapeHtml(c.status || "Pending")}</span>
+                        </div>
+                        <div class="complaint-meta-item">
+                            <span class="complaint-meta-label">Priority:</span>
+                            <span class="badge ${priorityClass(c.priority)}">${escapeHtml(c.priority || "Low")}</span>
+                        </div>
+                    </div>
+                    ${c.created_at ? `<div class="date-info">Submitted: ${formatDate(c.created_at)}</div>` : ""}
+                </div>
+                <div class="complaint-actions">
+                    <button class="resolve-btn" onclick="resolveComplaint(${c.id})" ${isResolved ? "disabled" : ""}>
+                        ${isResolved ? "✓ Resolved" : "Resolve"}
+                    </button>
+                </div>
+            </div>`;
+        });
+        list.innerHTML += `</div></div>`;
+    });
+}
+async function resolveComplaint(id){
+    const res = await fetch("/admin/resolve/" + id, { method: "POST" });
+    const data = await res.json();
+    if (data.ok) {
+        loadAdminComplaints();
+        loadAnalytics();
+    }
+}
+
+async function loadAnalytics(){
+    const res = await fetch("/analytics");
+    const data = await res.json();
+
+    const resolved = data.resolved !== undefined ? data.resolved : data.approved;
+    totalCount.innerText = data.total;
+    pendingCount.innerText = data.pending;
+    approvedCount.innerText = resolved;
+    const at = document.getElementById("analyticsTotal");
+    const ap = document.getElementById("analyticsPending");
+    const aa = document.getElementById("analyticsApproved");
+    if (at) at.innerText = data.total;
+    if (ap) ap.innerText = data.pending;
+    if (aa) aa.innerText = resolved;
+
+    if (window.Chart) {
+        const statusCtx = document.getElementById("statusChart");
+        if (statusCtx) {
+            const resCount = data.resolved !== undefined ? data.resolved : data.approved;
+            const statusData = {
+                labels: ["Pending", "Resolved"],
+                datasets: [{
+                    label: "Complaints",
+                    data: [data.pending, resCount],
+                    backgroundColor: ["rgba(255,204,0,0.6)", "rgba(52,199,89,0.6)"],
+                    borderColor: ["rgba(255,204,0,1)", "rgba(52,199,89,1)"],
+                    borderWidth: 1
+                }]
+            };
+            const chartOpts = {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: "rgba(255,255,255,0.7)", precision: 0 },
+                        grid: { color: "rgba(255,255,255,0.08)" }
+                    },
+                    x: {
+                        ticks: { color: "rgba(255,255,255,0.7)" },
+                        grid: { display: false }
+                    }
+                }
+            };
+            if (statusChart) {
+                statusChart.data = statusData;
+                statusChart.update();
+            } else {
+                statusChart = new Chart(statusCtx, { type: "bar", data: statusData, options: chartOpts });
+            }
+        }
+
+        const resCtx = document.getElementById("resolutionChart");
+        if (resCtx) {
+            const resCount = data.resolved !== undefined ? data.resolved : data.approved;
+            const resData = {
+                labels: ["Resolved", "Pending"],
+                datasets: [{
+                    data: [resCount, data.pending],
+                    backgroundColor: ["rgba(52,199,89,0.7)", "rgba(255,204,0,0.7)"],
+                    borderWidth: 0
+                }]
+            };
+            if (resolutionChart) {
+                resolutionChart.data = resData;
+                resolutionChart.update();
+            } else {
+                resolutionChart = new Chart(resCtx, {
+                    type: "doughnut",
+                    data: resData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: "bottom",
+                                labels: {
+                                    color: "rgba(255,255,255,0.9)",
+                                    boxWidth: 14,
+                                    padding: 16
+                                }
+                            }
+                        },
+                        cutout: "55%"
+                    }
+                });
+            }
+        }
+    }
+}
+
+let assistantInitialized = false;
+function initAssistant(){
+    if (assistantInitialized || chatBox.children.length > 0) return;
+    assistantInitialized = true;
+    chatBox.innerHTML = `<div class="chat-message ai"><b>AI Assistant:</b> Hello! I can help you with civic complaints and platform guidance. Ask how to file a complaint, what categories exist, or how priority is assigned. You can also use the quick actions below.</div>`;
+}
+function quickAsk(q){
+    chatInput.value = q;
+    sendMessage();
+}
+function getAssistantReplyFallback(message){
+    const m = (message || "").toLowerCase();
+    if (m.includes("file") && m.includes("complaint")) return "Go to <b>Raise Complaint</b>. Fill in location, attach an image (optional), and describe your issue.";
+    if (m.includes("categor") || m.includes("report")) return "Categories: <b>Pothole</b>, <b>Garbage</b>, <b>Water leakage</b>, <b>Drainage</b>, <b>Traffic</b>. The system auto-detects.";
+    if (m.includes("priorit")) return "Priority (Low/Medium/High) is auto-assigned by AI.";
+    if (m.includes("track") || m.includes("status")) return "Check <b>My Complaints</b> to see your submissions with status and priority.";
+    if (m.includes("who") && (m.includes("are") || m.includes("you"))) return "I am the AI Assistant for the Civic Intelligence Platform.";
+    if (userRole === "admin" && (m.includes("resolve") || m.includes("admin"))) return "In <b>All Complaints</b>, click <b>Resolve</b> on any complaint.";
+    return "Go to <b>Raise Complaint</b> to file, <b>My Complaints</b> to track. Ask about categories or priority.";
+}
+async function sendMessage(){
+    const message = chatInput.value.trim();
+    if (!message) return;
+    chatBox.innerHTML += `<div class="chat-message user"><b>You:</b> ${escapeHtml(message)}</div>`;
+    chatInput.value = "";
+    chatBox.innerHTML += `<div class="chat-message ai"><b>AI:</b> <span class="chat-loading">Thinking...</span></div>`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+    
+    let reply;
+    try {
+        const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({message: message})
+        });
+        const data = await res.json();
+        reply = data.reply || getAssistantReplyFallback(message);
+    } catch(e) {
+        reply = getAssistantReplyFallback(message);
+    }
+    
+    const lastAi = chatBox.querySelector(".chat-message.ai:last-child");
+    if (lastAi) lastAi.innerHTML = `<b>AI:</b> ${reply}`;
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+async function logout(){
+    await fetch("/logout");
+    location.reload();
+}
+
+async function cleanDuplicates(){
+    if (userRole !== "admin") {
+        alert("Only admins can clean duplicates");
+        return;
+    }
+    
+    if (!confirm("This will remove duplicate complaints from the database. Continue?")) {
+        return;
+    }
+    
+    const res = await fetch("/admin/clean_duplicates", {
+        method: "POST"
+    });
+    
+    if (!res.ok) {
+        alert("Error cleaning duplicates. You may not have admin access.");
+        return;
+    }
+    
+    const data = await res.json();
+    alert(data.msg || `Cleaned up ${data.deleted_count || 0} duplicate complaint(s)`);
+    
+    // Reload complaints list
+    loadAdminComplaints();
+    loadAnalytics();
+}
+
+async function cleanUserDuplicates(){
+    if (userRole !== "admin") {
+        alert("Only admins can clean user duplicates");
+        return;
+    }
+    
+    const username = prompt("Enter username (gmail) to clean duplicates for:\n\nExample: rishikasb1@gmail.com\n\nThis will keep only the FIRST submission per category and delete all duplicates.");
+    
+    if (!username || !username.trim()) {
+        return;
+    }
+    
+    if (!confirm(`This will delete all duplicate complaints for "${username}"\n\nKeeping only the FIRST submission per category.\n\nContinue?`)) {
+        return;
+    }
+    
+    const resultDiv = document.getElementById("cleanUserResult");
+    resultDiv.innerHTML = `<div class="glass tips-card" style="padding:12px; color:#ffcc00;">Cleaning duplicates for ${escapeHtml(username)}...</div>`;
+    
+    const res = await fetch("/admin/clean_user_duplicates", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({username: username.trim()})
+    });
+    
+    if (!res.ok) {
+        const err = await res.json();
+        resultDiv.innerHTML = `<div class="glass tips-card" style="padding:12px; color:#ff3b30;">Error: ${escapeHtml(err.msg || "Failed to clean duplicates")}</div>`;
+        return;
+    }
+    
+    const data = await res.json();
+    resultDiv.innerHTML = `<div class="glass tips-card" style="padding:12px; background:rgba(52,199,89,0.2); color:#34c759; border-left:3px solid #34c759;">
+        <strong>✅ Success!</strong><br>
+        ${escapeHtml(data.msg)}<br>
+        <small>Deleted: ${data.deleted_count || 0} | Kept: ${data.kept_count || 0}</small>
+    </div>`;
+    
+    // Reload complaints list
+    loadAdminComplaints();
+    loadAnalytics();
+}
+
+</script>
+
+</body>
+</html>
